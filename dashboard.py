@@ -20,14 +20,32 @@ df['weather_label'] = df['weathersit'].map(weather_map)
 df['weekday_label'] = df['weekday'].map(weekday_map)
 df['year_label'] = df['yr'].map(yr_map)
 
+df_filtered = df.copy()
+
 st.set_page_config(layout='wide')
 st.title('Analisis Penyewaan Sepeda')
+
+col1, col2 = st.columns(2)
+
+selected_season = col1.multiselect(
+    'Pilih Musim',
+    df['season_label'].unique(),
+    default=df['season_label'].unique()
+)
+df_filtered = df_filtered[df_filtered['season_label'].isin(selected_season)]
+
+selected_weather = col2.multiselect(
+    'Pilih Kondisi Cuaca',
+    df['weather_label'].unique(),
+    default=df['weather_label'].unique()
+)
+df_filtered = df_filtered[df_filtered['weather_label'].isin(selected_weather)]
 
 st.subheader('Eksploratori')
 col1, col2 = st.columns(2)
 
 fig = px.histogram(
-    df,
+    df_filtered,
     x='cnt',
     nbins=30,
     title='Distribusi Jumlah Total Penyewaan Sepeda (cnt)',
@@ -36,7 +54,7 @@ fig = px.histogram(
 fig.update_layout(yaxis_title='Frekuensi')
 col1.plotly_chart(fig, use_container_width=True)
 
-season_avg = df.groupby('season_label')['cnt'].mean().reindex(['Spring','Summer','Fall','Winter']).reset_index()
+season_avg = df_filtered.groupby('season_label')['cnt'].mean().reindex(['Spring','Summer','Fall','Winter']).reset_index()
 season_avg.columns = ['season_label', 'avg_cnt']
 fig = px.bar(
     season_avg,
@@ -51,7 +69,7 @@ fig = px.bar(
 col2.plotly_chart(fig, use_container_width=True)
 
 num_cols = ['temp','atemp','hum','windspeed','casual','registered','cnt']
-corr = df[num_cols].corr()
+corr = df_filtered[num_cols].corr()
 fig = px.imshow(
     corr,
     text_auto=".2f",
@@ -60,7 +78,7 @@ fig = px.imshow(
 )
 col1.plotly_chart(fig, use_container_width=True)
 
-monthly = df.groupby(['year_label', 'mnth'])['cnt'].mean().reset_index()
+monthly = df_filtered.groupby(['year_label', 'mnth'])['cnt'].mean().reset_index()
 month_map = {
     1:'Jan',2:'Feb',3:'Mar',4:'Apr',5:'May',6:'Jun',
     7:'Jul',8:'Aug',9:'Sep',10:'Oct',11:'Nov',12:'Dec'
@@ -97,7 +115,7 @@ st.markdown('#### Pertanyaan 1: Bagaimana pengaruh musim dan kondisi cuaca terha
 col1, col2, col3 = st.columns(3)
 
 fig = px.box(
-    df,
+    df_filtered,
     x='season_label',
     y='cnt',
     category_orders={'season_label': season_order},
@@ -110,7 +128,7 @@ fig = px.box(
 col1.plotly_chart(fig, use_container_width=True)
 
 fig = px.box(
-    df,
+    df_filtered,
     x='weather_label',
     y='cnt',
     category_orders={'weather_label': weather_order},
@@ -123,7 +141,7 @@ fig = px.box(
 col2.plotly_chart(fig, use_container_width=True)
 
 fig = px.scatter(
-    df,
+    df_filtered,
     x='temp',
     y='cnt',
     trendline='ols',
@@ -138,7 +156,7 @@ col3.plotly_chart(fig, use_container_width=True)
 st.markdown('#### Pertanyaan 2: Bagaimana pola penyewaan sepeda berdasarkan hari kerja vs hari libur, dan apakah ada perbedaan signifikan antara pengguna kasual dan terdaftar?')
 
 weekday_order = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-weekday_avg = df.groupby('weekday_label')[['casual','registered']].mean().reindex(weekday_order)
+weekday_avg = df_filtered.groupby('weekday_label')[['casual','registered']].mean().reindex(weekday_order)
 fig = go.Figure()
 fig.add_trace(go.Scatter(
     x=weekday_order,
